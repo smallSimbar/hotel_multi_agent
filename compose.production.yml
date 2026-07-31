@@ -1,0 +1,100 @@
+services:
+  # 一次性迁移任务成功后，API 才允许启动。
+  migrate:
+    build: .
+    command: ["python", "-m", "app.storage.migrate"]
+    env_file: .env.production
+    environment:
+      HOTEL_AUTO_MIGRATE: "true"
+      HOTEL_PROCESS_ROLE: "migration"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: "no"
+
+  rag-index:
+    build: .
+    command: ["python", "-m", "app.rag.manage_index", "deploy"]
+    env_file: .env.production
+    volumes:
+      - knowledge-data:/srv/hotel-agent/app/rag/docs
+    depends_on:
+      qdrant:
+        condition: service_started
+    restart: "no"
+
+  # API 不具备自动改表权限，仅校验数据库迁移版本。
+  api:
+    build: .
+    env_file: .env.production
+    environment:
+      HOTEL_AUTO_MIGRATE: "false"
+      HOTEL_ENV: production
+    volumes:
+      - knowledge-data:/srv/hotel-agent/app/rag/docs
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      rag-index:
+        condition: service_completed_successfully
+      qdrant:
+        condition: service_started
+      redis:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # 独立 Worker 从数据库认领审批任务，API 重启不会丢失待执行动作。
+  worker:
+    build: .
+    command: ["python", "-m", "app.execution.worker"]
+    env_file: .env.production
+    environment:
+      HOTEL_AUTO_MIGRATE: "false"
+      HOTEL_ENV: production
+      HOTEL_PROCESS_ROLE: worker
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # 基础设施不暴露公网端口，只在 Compose 内部网络通信。
+  qdrant:
+    image: qdrant/qdrant:v1.18.2-unprivileged
+    volumes:
+      - qdrant-data:/qdrant/storage
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.4
+    env_file: .env.production
+    environment:
+      MYSQL_DATABASE: hotel_agent
+      MYSQL_USER: hotel_agent
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  knowledge-data:
+  qdrant-data:
+  redis-data:
+  mysql-data:

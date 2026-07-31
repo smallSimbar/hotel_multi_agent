@@ -1,0 +1,50 @@
+[
+  {
+    "number": "1208",
+    "floor": 12,
+    "room_type_code": "DELUXE_KING",
+    "front_office_status": "occupied",
+    "housekeeping_status": "clean",
+    "out_of_order": false
+  },
+  {
+    "number": "1210",
+    "floor": 12,
+    "room_type_code": "DELUXE_KING",
+    "front_office_status": "vacant",
+    "housekeeping_status": "clean",
+    "out_of_order": false
+  },
+  {
+    "number": "1211",
+    "floor": 12,
+    "room_type_code": "DELUXE_TWIN",
+    "front_office_status": "vacant",
+    "housekeeping_status": "dirty",
+    "out_of_order": false
+  },
+  {
+    "number": "1212",
+    "floor": 12,
+    "room_type_code": "DELUXE_TWIN",
+    "front_office_status": "vacant",
+    "housekeeping_status": "inspected",
+    "out_of_order": true
+  },
+  {
+    "number": "1501",
+    "floor": 15,
+    "room_type_code": "EXECUTIVE_SUITE",
+    "front_office_status": "vacant",
+    "housekeeping_status": "clean",
+    "out_of_order": false
+  },
+  {
+    "number": "1502",
+    "floor": 15,
+    "room_type_code": "EXECUTIVE_SUITE",
+    "front_office_status": "occupied",
+    "housekeeping_status": "clean",
+    "out_of_order": false
+  }
+]

@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="成功酒店智能住客服务，支持客房、设施、预订、发票与酒店问答。">
+  <title>成功酒店 · 智能服务</title>
+  <link rel="stylesheet" href="/static/style.css?v=20260728-4">
+</head>
+<body>
+  <div class="guest-app">
+    <aside class="chat-sidebar">
+      <a class="hotel-brand" href="/" aria-label="成功酒店首页">
+        <span class="brand-symbol" aria-hidden="true">成</span>
+        <span>
+          <strong>成功酒店</strong>
+          <small>SUCCESS HOTEL</small>
+        </span>
+      </a>
+
+      <button id="new-chat" class="new-chat" type="button">
+        <span aria-hidden="true">＋</span>
+        开始新对话
+      </button>
+
+      <nav class="service-nav" aria-label="快捷服务">
+        <p>常用服务</p>
+        <button type="button" data-service="breakfast" aria-haspopup="dialog">
+          <span aria-hidden="true">☕</span> 早餐服务
+        </button>
+        <button type="button" data-service="room" aria-haspopup="dialog">
+          <span aria-hidden="true">▦</span> 客房用品
+        </button>
+        <button type="button" data-service="facility" aria-haspopup="dialog">
+          <span aria-hidden="true">◇</span> 酒店设施
+        </button>
+        <button type="button" data-service="transfer" aria-haspopup="dialog">
+          <span aria-hidden="true">✈</span> 接送服务
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="service-state">
+          <i id="service-state-dot" aria-hidden="true"></i>
+          <span id="service-state-text">正在连接服务</span>
+        </div>
+        <a href="/admin">酒店管理后台 <span aria-hidden="true">↗</span></a>
+      </div>
+    </aside>
+
+    <main class="chat-main">
+      <header class="chat-header">
+        <div class="mobile-brand">
+          <span class="brand-symbol small" aria-hidden="true">成</span>
+          <strong>成功酒店</strong>
+        </div>
+        <div class="assistant-title">
+          <span class="assistant-avatar" aria-hidden="true">AI</span>
+          <div>
+            <strong>成功酒店智能管家</strong>
+            <small><i aria-hidden="true"></i> 在线为您服务</small>
+          </div>
+        </div>
+        <button id="stay-settings" class="stay-settings" type="button">
+          <span aria-hidden="true">⌂</span>
+          入住信息
+        </button>
+      </header>
+
+      <section id="conversation" class="conversation" aria-live="polite">
+        <div id="welcome" class="welcome">
+          <div class="welcome-mark" aria-hidden="true">成</div>
+          <p class="welcome-kicker">SUCCESS HOTEL CONCIERGE</p>
+          <h1>您好，今天需要什么帮助？</h1>
+          <p class="welcome-copy">客房服务、酒店设施、行程安排或账单问题，都可以直接告诉我。</p>
+          <div class="suggestion-grid">
+            <button type="button" data-service="room" aria-haspopup="dialog">
+              <span>客房服务</span>
+              <strong>帮我送两条毛巾</strong>
+              <i aria-hidden="true">→</i>
+            </button>
+            <button type="button" data-service="breakfast" aria-haspopup="dialog">
+              <span>餐饮咨询</span>
+              <strong>早餐时间与地点</strong>
+              <i aria-hidden="true">→</i>
+            </button>
+            <button type="button" data-service="transfer" aria-haspopup="dialog">
+              <span>出行安排</span>
+              <strong>预约机场送机</strong>
+              <i aria-hidden="true">→</i>
+            </button>
+            <button type="button" data-service="facility" aria-haspopup="dialog">
+              <span>酒店设施</span>
+              <strong>查询开放时间</strong>
+              <i aria-hidden="true">→</i>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div class="composer-wrap">
+        <form id="chat" class="composer">
+          <label class="sr-only" for="message">发送给成功酒店智能管家</label>
+          <textarea id="message" rows="1" maxlength="2000" placeholder="给成功酒店智能管家发送消息" required></textarea>
+          <div class="composer-actions">
+            <span id="char-count">0 / 2000</span>
+            <button id="submit-button" type="submit" aria-label="发送消息">↑</button>
+          </div>
+        </form>
+        <p>内容由酒店智能系统生成，重要安排将由工作人员确认。</p>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="service-dialog" class="service-dialog">
+    <section class="service-dialog-card">
+      <header>
+        <div class="service-heading">
+          <span id="service-icon" aria-hidden="true">☕</span>
+          <div>
+            <p id="service-kicker">HOTEL SERVICE</p>
+            <h2 id="service-title">早餐服务</h2>
+            <small id="service-description"></small>
+          </div>
+        </div>
+        <button id="service-close" type="button" aria-label="关闭快捷服务">×</button>
+      </header>
+
+      <div id="service-facts" class="service-facts"></div>
+      <p id="service-notice" class="service-notice"></p>
+      <div id="service-actions" class="service-actions"></div>
+
+      <form id="transfer-form" class="transfer-form hidden">
+        <h3>填写接送信息</h3>
+        <p>提交后仅登记需求，价格和车辆安排由礼宾部最终确认。</p>
+        <div class="transfer-grid">
+          <label>
+            服务类型
+            <select id="transfer-type">
+              <option value="接机">接机</option>
+              <option value="送机">送机</option>
+            </select>
+          </label>
+          <label>
+            航班号
+            <input id="flight-number" maxlength="20" placeholder="例如 CZ3123" required>
+          </label>
+          <label>
+            日期与时间
+            <input id="transfer-time" type="datetime-local" required>
+          </label>
+          <label>
+            同行人数
+            <input id="passenger-count" type="number" min="1" max="20" value="1" required>
+          </label>
+        </div>
+        <button class="primary-service-action" type="submit">提交预约需求</button>
+      </form>
+    </section>
+  </dialog>
+
+  <dialog id="stay-dialog" class="stay-dialog">
+    <form method="dialog" class="stay-dialog-card">
+      <header>
+        <div>
+          <p>PERSONALIZED SERVICE</p>
+          <h2>完善入住信息</h2>
+          <span>填写后，智能管家可以提供更准确的住店服务。</span>
+        </div>
+        <button value="cancel" aria-label="关闭入住信息">×</button>
+      </header>
+      <div class="stay-form">
+        <label for="guest-id">住客编号</label>
+        <input id="guest-id" autocomplete="off" placeholder="例如 GUEST-001">
+        <label for="room-number">房间号</label>
+        <input id="room-number" autocomplete="off" inputmode="numeric" placeholder="例如 1208">
+        <div class="date-grid">
+          <div>
+            <label for="check-in-date">入住日期</label>
+            <input id="check-in-date" type="date">
+          </div>
+          <div>
+            <label for="check-out-date">退房日期</label>
+            <input id="check-out-date" type="date">
+          </div>
+        </div>
+        <label class="consent-row" for="memory-consent">
+          <input id="memory-consent" type="checkbox">
+          <span>
+            <strong>允许使用本次入住的对话记忆</strong>
+            <small>会话最多保存至退房后 7 天，并受酒店保留策略约束。</small>
+          </span>
+        </label>
+      </div>
+      <button class="save-stay" value="default">保存入住信息</button>
+    </form>
+  </dialog>
+
+  <script src="/static/app.js?v=20260728-5" defer></script>
+</body>
+</html>

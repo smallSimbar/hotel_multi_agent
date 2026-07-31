@@ -1,0 +1,52 @@
+[project]
+name = "hotel-multi-agent"
+version = "0.1.0"
+description = "成功酒店多 Agent 智能服务系统"
+requires-python = ">=3.13,<3.15"
+license = "Apache-2.0"
+dependencies = [
+  "cryptography==49.0.0",
+  "fastapi==0.139.2",
+  "httpx==0.28.1",
+  "langchain==1.3.14",
+  "langchain-openai==1.3.5",
+  "langchain-qdrant==1.1.0",
+  "langgraph==1.2.9",
+  "pydantic==2.13.4",
+  "python-dotenv==1.1.1",
+  "pymysql[rsa]==1.1.2",
+  "redis==7.1.0",
+  "tzdata==2026.3",
+  "uvicorn==0.51.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "mypy==2.3.0",
+  "pytest==9.1.1",
+  "ruff==0.15.22",
+  "types-PyMySQL==1.1.0.20241103",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+packages = ["app"]
+
+[build-system]
+requires = ["hatchling==1.31.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]

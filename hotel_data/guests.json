@@ -1,0 +1,23 @@
+[
+  {
+    "guest_id": "GUEST-001",
+    "display_name": "模拟住客甲",
+    "mobile_masked": "138****0001",
+    "preferred_language": "zh-CN",
+    "vip_level": "member"
+  },
+  {
+    "guest_id": "GUEST-002",
+    "display_name": "模拟住客乙",
+    "mobile_masked": "138****0002",
+    "preferred_language": "zh-CN",
+    "vip_level": "none"
+  },
+  {
+    "guest_id": "GUEST-003",
+    "display_name": "模拟住客丙",
+    "mobile_masked": "138****0003",
+    "preferred_language": "en-US",
+    "vip_level": "gold"
+  }
+]
