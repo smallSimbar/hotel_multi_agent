@@ -1,0 +1,10 @@
+{
+  "property_id": "SUCCESS-HOTEL-CS-001",
+  "name": "成功酒店",
+  "city": "长沙",
+  "timezone": "Asia/Shanghai",
+  "business_date": "2026-07-29",
+  "currency": "CNY",
+  "standard_check_in_time": "14:00",
+  "standard_check_out_time": "12:00"
+}

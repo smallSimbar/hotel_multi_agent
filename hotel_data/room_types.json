@@ -1,0 +1,20 @@
+[
+  {
+    "code": "DELUXE_KING",
+    "name": "豪华大床房",
+    "capacity": 2,
+    "standard_rate": 688
+  },
+  {
+    "code": "DELUXE_TWIN",
+    "name": "豪华双床房",
+    "capacity": 2,
+    "standard_rate": 728
+  },
+  {
+    "code": "EXECUTIVE_SUITE",
+    "name": "行政套房",
+    "capacity": 3,
+    "standard_rate": 1288
+  }
+]

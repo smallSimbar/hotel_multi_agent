@@ -1,0 +1,50 @@
+[
+  {
+    "reservation_id": "RES-20260728-001",
+    "guest_id": "GUEST-001",
+    "room_type_code": "DELUXE_KING",
+    "room_number": "1208",
+    "arrival_date": "2026-07-28",
+    "departure_date": "2026-07-31",
+    "adults": 1,
+    "children": 0,
+    "status": "checked_in",
+    "source_channel": "official_web"
+  },
+  {
+    "reservation_id": "RES-20260730-002",
+    "guest_id": "GUEST-002",
+    "room_type_code": "DELUXE_TWIN",
+    "room_number": null,
+    "arrival_date": "2026-07-30",
+    "departure_date": "2026-08-01",
+    "adults": 2,
+    "children": 0,
+    "status": "confirmed",
+    "source_channel": "ota"
+  },
+  {
+    "reservation_id": "RES-20260727-003",
+    "guest_id": "GUEST-003",
+    "room_type_code": "EXECUTIVE_SUITE",
+    "room_number": "1502",
+    "arrival_date": "2026-07-27",
+    "departure_date": "2026-07-30",
+    "adults": 2,
+    "children": 1,
+    "status": "checked_in",
+    "source_channel": "front_desk"
+  },
+  {
+    "reservation_id": "RES-20260729-004",
+    "guest_id": "GUEST-002",
+    "room_type_code": "DELUXE_KING",
+    "room_number": null,
+    "arrival_date": "2026-07-29",
+    "departure_date": "2026-07-30",
+    "adults": 1,
+    "children": 0,
+    "status": "cancelled",
+    "source_channel": "official_web"
+  }
+]

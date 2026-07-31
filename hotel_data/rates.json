@@ -1,0 +1,344 @@
+[
+  {
+    "stay_date": "2026-08-08",
+    "room_type_code": "DELUXE_KING",
+    "rate": 720.0,
+    "currency": "CNY",
+    "event_id": null,
+    "recommendation_id": null,
+    "event_ids": [
+      "eb179d6752f5769ae88e253f"
+    ],
+    "recommendation_ids": [
+      "77a7194bc9303c8df59fad330800ee08d31add229bceb8cb304c20847bff21a8"
+    ],
+    "publish_id": "4d64a6be3b22d4c627df34c96318a1e67a35b2207af668813c8b772ca4fd2a81",
+    "updated_at": "2026-07-29T11:34:05.878140+00:00"
+  },
+  {
+    "stay_date": "2026-08-08",
+    "room_type_code": "DELUXE_TWIN",
+    "rate": 750.0,
+    "currency": "CNY",
+    "event_id": null,
+    "recommendation_id": null,
+    "event_ids": [
+      "eb179d6752f5769ae88e253f"
+    ],
+    "recommendation_ids": [
+      "fa4cd5081845cab4b3577b7322581d53ccefc407724ae3dbce8d652fea7dd95f"
+    ],
+    "publish_id": "backfill-published-rates-20260729",
+    "updated_at": "2026-07-29T11:32:08.427998+00:00"
+  },
+  {
+    "stay_date": "2026-08-08",
+    "room_type_code": "EXECUTIVE_SUITE",
+    "rate": 1330.0,
+    "currency": "CNY",
+    "event_id": null,
+    "recommendation_id": null,
+    "event_ids": [
+      "eb179d6752f5769ae88e253f"
+    ],
+    "recommendation_ids": [
+      "880526811de9319b8c166c9b127fae7b98162377cb1ee79f76cb46995eccaa72"
+    ],
+    "publish_id": "backfill-published-rates-20260729",
+    "updated_at": "2026-07-29T11:32:08.427998+00:00"
+  },
+  {
+    "stay_date": "2026-08-21",
+    "room_type_code": "DELUXE_KING",
+    "rate": 710.0,
+    "currency": "CNY",
+    "event_id": null,
+    "recommendation_id": null,
+    "event_ids": [
+      "44d96dc1cfe9ac2fc9f2fbe5",
+      "8de1df817590fb58c946b54a"
+    ],
+    "recommendation_ids": [
+      "68ce346e166fad7ecb276ea8712e8bca640d42981ef496ebc06fc29e264a432f",
+      "a67e5f05c7edeab784c826fcc61ef24125a85d41221af590bc5b095ae71f1d76"
+    ],
+    "publish_id": "backfill-published-rates-20260729",
+    "updated_at": "2026-07-29T11:32:08.427998+00:00"
+  },
+  {
+    "stay_date": "2026-08-21",
+    "room_type_code": "DELUXE_TWIN",
+    "rate": 750.0,
+    "currency": "CNY",
+    "event_id": null,
+    "recommendation_id": null,
+    "event_ids": [
+      "8de1df817590fb58c946b54a",
+      "44d96dc1cfe9ac2fc9f2fbe5"
+    ],
+    "recommendation_ids": [
+      "c0a27fcda1180ebdc6035883a0e5ef311aba5d79f39d4a66c7a510459c0bd118",
+      "511f4c13c4e7ef0356af2550184284893a7c6f96463adf93f7341c12959b7cb9"
+    ],
+    "publish_id": "backfill-published-rates-20260729",
+    "updated_at": "2026-07-29T11:32:08.427998+00:00"
+  },
+  {
+    "stay_date": "2026-08-21",
+    "room_type_code": "EXECUTIVE_SUITE",
+    "rate": 1330.0,
+    "currency": "CNY",
+    "event_id": null,
+    "recommendation_id": null,
+    "event_ids": [
+      "44d96dc1cfe9ac2fc9f2fbe5",
+      "8de1df817590fb58c946b54a"
+    ],
+    "recommendation_ids": [
+      "21ded08b091ce097dd2d2299f25b6f68d25d4b005b45b3854735362e2b58a378",
+      "d1e89a9672a2bdaa48bbc187780e3e12f3caaaef5bd12427f03a6f4c5c67ce50"
+    ],
+    "publish_id": "backfill-published-rates-20260729",
+    "updated_at": "2026-07-29T11:32:08.427998+00:00"
+  },
+  {
+    "stay_date": "2026-08-22",
+    "room_type_code": "DELUXE_KING",
+    "rate": 710.0,
+    "currency": "CNY",
+    "event_id": null,
+    "recommendation_id": null,
+    "event_ids": [
+      "8de1df817590fb58c946b54a",
+      "44d96dc1cfe9ac2fc9f2fbe5"
+    ],
+    "recommendation_ids": [
+      "29ba9c70c1e0a021559b2f9f013cf44954d8267dbc0d90e710361907bbeb8831",
+      "beae4614b40ced88c8d8af5bec0ab58cb9bd3ab5909041b058229cb083adde20"
+    ],
+    "publish_id": "backfill-published-rates-20260729",
+    "updated_at": "2026-07-29T11:32:08.427998+00:00"
+  },
+  {
+    "stay_date": "2026-08-22",
+    "room_type_code": "DELUXE_TWIN",
+    "rate": 750.0,
+    "currency": "CNY",
+    "event_id": null,
+    "recommendation_id": null,
+    "event_ids": [
+      "8de1df817590fb58c946b54a",
+      "44d96dc1cfe9ac2fc9f2fbe5"
+    ],
+    "recommendation_ids": [
+      "ba1d3f15029c23cce011a4f9ccf7119fa17c24b70522cfad0a500a8edf96c5ec",
+      "ab634ad27120c436503186f85c7b9d723faef8454bc6be4a65c72f0ad132d703"
+    ],
+    "publish_id": "backfill-published-rates-20260729",
+    "updated_at": "2026-07-29T11:32:08.427998+00:00"
+  },
+  {
+    "stay_date": "2026-08-22",
+    "room_type_code": "EXECUTIVE_SUITE",
+    "rate": 1330.0,
+    "currency": "CNY",
+    "event_id": null,
+    "recommendation_id": null,
+    "event_ids": [
+      "44d96dc1cfe9ac2fc9f2fbe5",
+      "8de1df817590fb58c946b54a"
+    ],
+    "recommendation_ids": [
+      "2aa181f31225c0a7bbcd12d400729893a64c250841fc2708d82109b7828bb630",
+      "9bf57fbb05e3f285a4a18a80cce25c535861ad84f6f85a643bede6e1f4cc90fb"
+    ],
+    "publish_id": "backfill-published-rates-20260729",
+    "updated_at": "2026-07-29T11:32:08.427998+00:00"
+  },
+  {
+    "stay_date": "2026-08-23",
+    "room_type_code": "DELUXE_KING",
+    "rate": 710.0,
+    "currency": "CNY",
+    "event_id": null,
+    "recommendation_id": null,
+    "event_ids": [
+      "8de1df817590fb58c946b54a",
+      "44d96dc1cfe9ac2fc9f2fbe5"
+    ],
+    "recommendation_ids": [
+      "aba98373127c7cd135b480f2f7d40f36bba078a0b3c2880008c642c376fb2fb9",
+      "9dd142ab28a4439ee6ae2916434ec91e08ddb8918da621c22a22327a1863d90f"
+    ],
+    "publish_id": "backfill-published-rates-20260729",
+    "updated_at": "2026-07-29T11:32:08.427998+00:00"
+  },
+  {
+    "stay_date": "2026-08-23",
+    "room_type_code": "DELUXE_TWIN",
+    "rate": 750.0,
+    "currency": "CNY",
+    "event_id": null,
+    "recommendation_id": null,
+    "event_ids": [
+      "8de1df817590fb58c946b54a",
+      "44d96dc1cfe9ac2fc9f2fbe5"
+    ],
+    "recommendation_ids": [
+      "2589fe4b7a2ca44c376e04f6d545a0c0df1c91b483a7623608203a69637b8be8",
+      "1c2afdd03411858e9341a625064a7e3558fac8c21de5c56ecd35c893d8bde0b8"
+    ],
+    "publish_id": "backfill-published-rates-20260729",
+    "updated_at": "2026-07-29T11:32:08.427998+00:00"
+  },
+  {
+    "stay_date": "2026-08-23",
+    "room_type_code": "EXECUTIVE_SUITE",
+    "rate": 1330.0,
+    "currency": "CNY",
+    "event_id": null,
+    "recommendation_id": null,
+    "event_ids": [
+      "44d96dc1cfe9ac2fc9f2fbe5",
+      "8de1df817590fb58c946b54a"
+    ],
+    "recommendation_ids": [
+      "cc1a7629f0a77b1cb5ff5ef52e81ac148fa033d8a59f91defe25fae5b3f67457",
+      "0be9ce1551e39689471c72264ded01f0f506688182d8f51535aa307c06679a92"
+    ],
+    "publish_id": "backfill-published-rates-20260729",
+    "updated_at": "2026-07-29T11:32:08.427998+00:00"
+  },
+  {
+    "stay_date": "2026-09-11",
+    "room_type_code": "DELUXE_KING",
+    "rate": 690.0,
+    "currency": "CNY",
+    "event_id": null,
+    "recommendation_id": null,
+    "event_ids": [
+      "a1209d68e948bc515cecc748",
+      "f71da108b507d5762c8c6833",
+      "562f03894c9ee9ac7da27e9c"
+    ],
+    "recommendation_ids": [
+      "6e9b3b49c213a46d94a5ec41f939b51f5c7a921b27db4726d5f49fc2984af3c5",
+      "e7d98c3ba8632338d25bc62c295047997533da2637c6a704038454c7c5ac2313",
+      "23ea4f8a1e3a2b70e312e4dd8c4912e25ad7977a4ae300d195d9670f35750750"
+    ],
+    "publish_id": "backfill-published-rates-20260729",
+    "updated_at": "2026-07-29T11:32:08.427998+00:00"
+  },
+  {
+    "stay_date": "2026-09-11",
+    "room_type_code": "DELUXE_TWIN",
+    "rate": 730.0,
+    "currency": "CNY",
+    "event_id": null,
+    "recommendation_id": null,
+    "event_ids": [
+      "f71da108b507d5762c8c6833",
+      "a1209d68e948bc515cecc748",
+      "562f03894c9ee9ac7da27e9c"
+    ],
+    "recommendation_ids": [
+      "0701ce19584a079471708ae63e3e727331b273425ff27a9779535e303f5826c3",
+      "f67473fbc5087f1d4d1b3e5fececfa180a2b0ae2707cf5b77f1c69fb265f3d2a",
+      "4c14fe2c56fa3f51e77afb0868b2ed9337667d3e07fe24fb1ccc39bcabfe3966"
+    ],
+    "publish_id": "backfill-published-rates-20260729",
+    "updated_at": "2026-07-29T11:32:08.427998+00:00"
+  },
+  {
+    "stay_date": "2026-09-11",
+    "room_type_code": "EXECUTIVE_SUITE",
+    "rate": 1290.0,
+    "currency": "CNY",
+    "event_id": null,
+    "recommendation_id": null,
+    "event_ids": [
+      "a1209d68e948bc515cecc748",
+      "f71da108b507d5762c8c6833",
+      "562f03894c9ee9ac7da27e9c"
+    ],
+    "recommendation_ids": [
+      "3a0bfe5a3cf04791326899d28bdc0d3b9ae8634db120d8aa9680add4779a44f7",
+      "2a2b1fc4134c76def154140d62b73017187ff4f18c0aac5195740824378394a6",
+      "f9fcd3b4ef10fc9d25a2d375ad7139c8d33832313f865edf2fac0e3014176a5c"
+    ],
+    "publish_id": "backfill-published-rates-20260729",
+    "updated_at": "2026-07-29T11:32:08.427998+00:00"
+  },
+  {
+    "stay_date": "2026-09-12",
+    "room_type_code": "DELUXE_KING",
+    "rate": 710.0,
+    "currency": "CNY",
+    "event_id": null,
+    "recommendation_id": null,
+    "event_ids": [
+      "562f03894c9ee9ac7da27e9c",
+      "f71da108b507d5762c8c6833",
+      "3cba559f507a87a3287e0651",
+      "09cac112ebf583e04300f41f",
+      "2243d12a5af9f8c611a3659c"
+    ],
+    "recommendation_ids": [
+      "468d58dd7061327e8c08a1180b12b9621d032c6b7a771c676f96d8fbec4d683c",
+      "3cbc18c029e7b9ba1ea1c74ecfcbacfb5d81f528806879db061e9b487b25cf57",
+      "2f0cad4f9d62a0f33709958d751e5675de1d5ab824b30203aea3dd55062ee7ea",
+      "61afa5813cbcac30c31cf829c0bfca1d1f1cb724707ff30ddf99a0fcd49077e1",
+      "f1e8af55fcc4c6b29711f50aa94fac61ca61606ee6c118bbd32f71109bc9b5bf"
+    ],
+    "publish_id": "backfill-published-rates-20260729",
+    "updated_at": "2026-07-29T11:32:08.427998+00:00"
+  },
+  {
+    "stay_date": "2026-09-12",
+    "room_type_code": "DELUXE_TWIN",
+    "rate": 750.0,
+    "currency": "CNY",
+    "event_id": null,
+    "recommendation_id": null,
+    "event_ids": [
+      "09cac112ebf583e04300f41f",
+      "f71da108b507d5762c8c6833",
+      "562f03894c9ee9ac7da27e9c",
+      "3cba559f507a87a3287e0651",
+      "2243d12a5af9f8c611a3659c"
+    ],
+    "recommendation_ids": [
+      "642ebe894b23090cd75d33faf0999078ddfa3c54e8490d7f191987b8bde760a7",
+      "f42dfa7bd8f45ca3553f14400f75564f47ba600a38d93703c74b81f7990af047",
+      "53b71684ca919727a8687c5ec0c21a89e1b8f7d53d67d1dccbcebf8f79b0b140",
+      "261341e7f2bcc0cf6012cb0a21c8b5fd9d9179d808ea273de157ad828262dc57",
+      "360a1002bf1d0406342f8cf7f5824707d4efcb10d1b9c1532cd83b089b6a3ed5"
+    ],
+    "publish_id": "backfill-published-rates-20260729",
+    "updated_at": "2026-07-29T11:32:08.427998+00:00"
+  },
+  {
+    "stay_date": "2026-09-12",
+    "room_type_code": "EXECUTIVE_SUITE",
+    "rate": 1330.0,
+    "currency": "CNY",
+    "event_id": null,
+    "recommendation_id": null,
+    "event_ids": [
+      "2243d12a5af9f8c611a3659c",
+      "09cac112ebf583e04300f41f",
+      "3cba559f507a87a3287e0651",
+      "f71da108b507d5762c8c6833",
+      "562f03894c9ee9ac7da27e9c"
+    ],
+    "recommendation_ids": [
+      "0e3b57187f26f7c86b4519e01b224d6699945e3dde3fa0df501a5493dac879c2",
+      "e48c8f9dc809c31cadd55bdba27fff7fe7cd77640ef92f6ebbdb1c0efe8dc4ad",
+      "85e2326bc2fa5c17ae341adeddef51ff7bcf617202937f77f2ba9e8c737d741f",
+      "d062f5be4ac17ea167fe78213cd4681a2817aea153ea23b2a618422dfad87a98",
+      "c6fc1fc7cb2bf503e4f604920b65ced2f5b8996e9dc5fda7cad71b9229c8e63c"
+    ],
+    "publish_id": "backfill-published-rates-20260729",
+    "updated_at": "2026-07-29T11:32:08.427998+00:00"
+  }
+]

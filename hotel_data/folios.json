@@ -1,0 +1,42 @@
+[
+  {
+    "folio_id": "FOLIO-20260728-001",
+    "stay_id": "STAY-20260728-001",
+    "currency": "CNY",
+    "status": "open",
+    "transactions": [
+      {
+        "transaction_id": "TXN-001",
+        "type": "room_charge",
+        "amount": 688,
+        "occurred_at": "2026-07-28T23:59:00+08:00"
+      },
+      {
+        "transaction_id": "TXN-002",
+        "type": "deposit_payment",
+        "amount": -1000,
+        "occurred_at": "2026-07-28T15:06:00+08:00"
+      }
+    ]
+  },
+  {
+    "folio_id": "FOLIO-20260727-003",
+    "stay_id": "STAY-20260727-003",
+    "currency": "CNY",
+    "status": "open",
+    "transactions": [
+      {
+        "transaction_id": "TXN-003",
+        "type": "room_charge",
+        "amount": 1288,
+        "occurred_at": "2026-07-27T23:59:00+08:00"
+      },
+      {
+        "transaction_id": "TXN-004",
+        "type": "deposit_payment",
+        "amount": -2000,
+        "occurred_at": "2026-07-27T14:30:00+08:00"
+      }
+    ]
+  }
+]

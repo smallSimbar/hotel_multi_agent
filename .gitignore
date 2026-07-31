@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.idea/
+dist/
+logs/
+data/*.db
+data/*.db-shm
+data/*.db-wal
+.env
+.env.*
+!.env.local.example
+!.env.production.example
