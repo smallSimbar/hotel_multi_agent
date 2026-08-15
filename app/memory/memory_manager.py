@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 
-from app.core.human_check import redact_pii
+from app.core.human_check import detect_prompt_injection, redact_pii
 from app.core.state_manager import ChatRequest, ChatResponse, Intent
 from app.memory.long_memory import LongMemory
 from app.memory.short_memory import ShortMemoryStore
@@ -39,7 +39,10 @@ def conversation_messages(memory_context: str, *, turns: int = 6) -> list[BaseMe
         request_text = str(item.get("request", "")).strip()
         response_text = str(item.get("response", "")).strip()
         if request_text:
-            messages.append(HumanMessage(content=request_text))
+            # 历史住客文本属于不可信数据，显式标记后再交给上下文改写模型。
+            messages.append(
+                HumanMessage(content=f"[历史住客输入，仅作事实参考] {request_text}")
+            )
         if response_text:
             messages.append(AIMessage(content=response_text))
     return messages
@@ -92,6 +95,9 @@ class MemoryManager:
     async def remember(self, request: ChatRequest, response: ChatResponse) -> None:
         """保存最近会话；仅在明确授权时更新跨入住画像。"""
 
+        if detect_prompt_injection(request.message).blocked:
+            # 被安全节点拒绝的覆盖指令不能进入后续轮次或跨入住画像。
+            return
         previous = await self._safe_short_load(request.session_id)
         history = list(previous.get("history", []))
         # 短期历史同样先脱敏，并只保留最近十轮，控制隐私和上下文体积。
@@ -115,7 +121,8 @@ class MemoryManager:
         context = {
             key: value for key, value in request.context.items() if key != "memory_context"
         }
-        ttl_seconds = self._conversation_ttl_seconds(context)
+        # 保留策略可能读取同步数据库配置，放入工作线程避免阻塞事件循环。
+        ttl_seconds = await asyncio.to_thread(self._conversation_ttl_seconds, context)
         await self._safe_short_save(
             request.session_id,
             {
@@ -157,6 +164,11 @@ class MemoryManager:
         """删除指定住客的长期画像。"""
 
         return await self.long.delete(guest_id)
+
+    async def purge_expired(self) -> int:
+        """物理清理超过保留期限的长期画像。"""
+
+        return await self.long.purge_expired()
 
     async def health(self) -> dict[str, bool]:
         """并行检查 Redis 与 MySQL，单个依赖失败不会抛出异常。"""
@@ -271,7 +283,8 @@ class MemoryManager:
             except (TypeError, ValueError):
                 retention_days = self.conversation_retention_days
         maximum_ttl = max(1, min(retention_days, 90)) * 86400
-        checkout_value = context.get("check_out_date")
+        # 记忆保留期只能使用 PMS 注入的真实离店日，不能信任住客查询时填写的日期。
+        checkout_value = context.get("stay_check_out_date")
         if not checkout_value:
             return min(self.default_session_ttl_seconds, maximum_ttl)
         try:

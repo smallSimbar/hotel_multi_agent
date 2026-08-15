@@ -9,16 +9,11 @@ const roomInput = document.querySelector("#room-number");
 const checkInInput = document.querySelector("#check-in-date");
 const checkOutInput = document.querySelector("#check-out-date");
 const memoryConsentInput = document.querySelector("#memory-consent");
+const stayForm = stayDialog.querySelector("form");
 const serviceDialog = document.querySelector("#service-dialog");
 const serviceFacts = document.querySelector("#service-facts");
 const serviceActions = document.querySelector("#service-actions");
 const transferForm = document.querySelector("#transfer-form");
-
-let sessionId = localStorage.getItem("hotel-session-id")
-  || sessionStorage.getItem("hotel-session-id")
-  || crypto.randomUUID();
-localStorage.setItem("hotel-session-id", sessionId);
-sessionStorage.removeItem("hotel-session-id");
 
 const SERVICE_CATALOG = {
   breakfast: {
@@ -187,11 +182,6 @@ function beginResponse(payload) {
   return row;
 }
 
-function appendResponseDelta(row, index, text) {
-  const message = row.querySelector(`[data-stream-index="${index}"]`);
-  if (message) message.textContent += text;
-}
-
 function finalizeResponse(row, payload) {
   payload.results.forEach((result, index) => {
     const message = row.querySelector(`[data-stream-index="${index}"]`);
@@ -261,29 +251,47 @@ function scrollToLatest() {
 
 function buildContext() {
   const context = {};
-  if (guestIdInput.value.trim()) context.guest_id = guestIdInput.value.trim();
-  if (roomInput.value.trim()) context.room = roomInput.value.trim();
   if (checkInInput.value) context.check_in_date = checkInInput.value;
   if (checkOutInput.value) context.check_out_date = checkOutInput.value;
-  if (memoryConsentInput.checked) context.memory_consent = "granted";
   return context;
 }
 
 async function loadConversationHistory() {
-  const requestedSession = sessionId;
   try {
-    const response = await fetch(
-      `/api/v1/chat/history/${encodeURIComponent(requestedSession)}`,
-    );
+    // 会话标识只存在 HttpOnly Cookie 中，页面无法读取或替换其他住客的 session_id。
+    const response = await fetch("/api/v1/chat/history");
     if (!response.ok) throw new Error();
     const history = await response.json();
-    if (sessionId !== requestedSession || !Array.isArray(history) || !history.length) {
+    if (!Array.isArray(history) || !history.length) {
       return;
     }
     history.forEach(appendHistoricalExchange);
     scrollToLatest();
   } catch {
     // 历史恢复失败不阻断住客继续发起新请求。
+  }
+}
+
+async function verifyStay() {
+  const guestId = guestIdInput.value.trim();
+  const roomNumber = roomInput.value.trim();
+  if (!guestId || !roomNumber) {
+    throw new Error("请填写住客编号和房间号");
+  }
+  const response = await fetch("/api/v1/guest/session", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      guest_id: guestId,
+      room_number: roomNumber,
+      memory_consent: memoryConsentInput.checked,
+    }),
+  });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    throw new Error(
+      typeof payload.detail === "string" ? payload.detail : "入住信息核验失败",
+    );
   }
 }
 
@@ -336,7 +344,6 @@ async function sendMessage(text) {
       method: "POST",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({
-        session_id: sessionId,
         message: text,
         idempotency_key: crypto.randomUUID(),
         context: buildContext(),
@@ -356,7 +363,6 @@ async function sendMessage(text) {
     const decoder = new TextDecoder();
     let buffer = "";
     let finalPayload;
-    let streamedRow;
 
     while (true) {
       const {value, done} = await reader.read();
@@ -367,20 +373,8 @@ async function sendMessage(text) {
         if (!line.trim()) continue;
         const event = JSON.parse(line);
         if (event.event === "status") updateLoading(event.data.message);
-        if (event.event === "result_start") {
-          document.querySelector("#active-loading")?.remove();
-          streamedRow = beginResponse(event.data);
-          scrollToLatest();
-        }
-        if (event.event === "delta" && streamedRow) {
-          appendResponseDelta(streamedRow, event.data.index, event.data.text);
-          scrollToLatest();
-          // 即使多个 NDJSON 事件进入同一网络分片，也逐帧提交 DOM 更新。
-          await new Promise((resolve) => requestAnimationFrame(resolve));
-        }
         if (event.event === "result") {
           finalPayload = event.data;
-          if (streamedRow) finalizeResponse(streamedRow, finalPayload);
         }
       }
       if (done) break;
@@ -388,10 +382,9 @@ async function sendMessage(text) {
 
     if (!finalPayload) throw new Error("服务未返回完整结果");
     document.querySelector("#active-loading")?.remove();
-    if (!streamedRow) appendResponse(finalPayload);
+    appendResponse(finalPayload);
   } catch (error) {
     document.querySelector("#active-loading")?.remove();
-    document.querySelector(".message-row.assistant:has(.streaming-text)")?.remove();
     appendError(error instanceof Error ? error.message : "服务暂时不可用，请稍后重试。");
   } finally {
     submitButton.disabled = false;
@@ -498,9 +491,12 @@ conversation.addEventListener("click", (event) => {
   if (source && !submitButton.disabled) sendMessage(source.dataset.followup);
 });
 
-document.querySelector("#new-chat").addEventListener("click", () => {
-  sessionId = crypto.randomUUID();
-  localStorage.setItem("hotel-session-id", sessionId);
+document.querySelector("#new-chat").addEventListener("click", async () => {
+  const response = await fetch("/api/v1/guest/session/renew", {method: "POST"});
+  if (!response.ok) {
+    stayDialog.showModal();
+    return;
+  }
   conversation.replaceChildren();
   const reset = createElement("div", "welcome");
   reset.id = "welcome";
@@ -516,6 +512,18 @@ document.querySelector("#new-chat").addEventListener("click", () => {
 
 document.querySelector("#stay-settings").addEventListener("click", () => {
   stayDialog.showModal();
+});
+
+stayForm.addEventListener("submit", async (event) => {
+  if (event.submitter?.value === "cancel") return;
+  event.preventDefault();
+  try {
+    await verifyStay();
+    stayDialog.close();
+  } catch (error) {
+    // 模拟 PMS 仅用于本地演示，核验失败时不区分住客编号和房号错误。
+    window.alert(error instanceof Error ? error.message : "入住信息核验失败");
+  }
 });
 
 loadHealth();

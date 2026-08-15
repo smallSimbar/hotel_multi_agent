@@ -49,6 +49,13 @@ function adminErrorMessage(status, payload = {}) {
     503: "管理服务暂时不可用",
   };
   const detail = typeof payload.detail === "string" ? payload.detail : "";
+  const detailMessages = {
+    "admin authentication required": "需要管理员认证，请输入正确的管理 Token",
+    "invalid admin token": "管理凭据无效，请检查管理 Token",
+    "insufficient admin scope": "当前管理员没有执行此操作的权限",
+    "admin rate limit exceeded": "管理请求过于频繁，请稍后重试",
+  };
+  if (detailMessages[detail]) return detailMessages[detail];
   if (detail && detail !== "Not Found") return detail;
   return statusMessages[status] || `管理接口请求失败（HTTP ${status}）`;
 }
@@ -533,6 +540,12 @@ async function loadReadiness() {
 }
 
 async function loadAdminData() {
+  if (!adminTokenInput.value.trim()) {
+    // 管理凭据不能写入静态页面；未输入时停止请求，避免页面加载即产生一组无效 401。
+    setAdminFeedback("请输入管理 Token，然后点击“刷新数据”完成身份验证");
+    setRevenueFeedback("完成管理员认证后，可扫描市场事件并查看房价建议");
+    return;
+  }
   setAdminFeedback("正在同步服务任务、审批、执行和审计数据…");
   try {
     const [
@@ -571,6 +584,13 @@ async function loadAdminData() {
 }
 
 document.querySelector("#admin-refresh").addEventListener("click", loadAdminData);
+
+adminTokenInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    loadAdminData();
+  }
+});
 
 document.querySelector("#revenue-scan").addEventListener("click", async (event) => {
   const button = event.currentTarget;

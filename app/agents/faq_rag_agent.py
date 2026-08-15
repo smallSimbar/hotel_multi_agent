@@ -5,6 +5,7 @@ import json
 from app.agents import BaseAgent
 from app.core.state_manager import AgentResult, ChatRequest, Intent, ResultStatus, Source
 from app.rag.rag_prompt import RAG_SYSTEM_PROMPT
+from app.skills import assert_tool_allowed
 from app.tools.time_api import is_current_time_query
 from app.tools.web_search import WebSearchResult, is_web_search_query
 
@@ -44,6 +45,8 @@ class FaqRagAgent(BaseAgent):
                     ResultStatus.DEGRADED,
                     "联网搜索工具尚未配置，请联系礼宾部获取周边信息。",
                 )
+            # 联网工具绕过 HotelTools 包装层，仍必须服从当前 Skill 白名单。
+            assert_tool_allowed("qwen_web_search")
             raw_result = await self.dependencies.web_search.ainvoke(
                 {"query": request.message}
             )
@@ -69,6 +72,7 @@ class FaqRagAgent(BaseAgent):
                 sources=sources,
             )
         # 其余 FAQ 使用酒店内部知识库，无召回内容时明确拒答。
+        assert_tool_allowed("knowledge.retrieve")
         documents = await self.dependencies.knowledge.retrieve(request.message)
         if not documents:
             return self.result(

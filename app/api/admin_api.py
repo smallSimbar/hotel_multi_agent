@@ -160,9 +160,22 @@ async def upload_knowledge_manual(
             raise HTTPException(status_code=413, detail="单个手册不能超过 50 MB")
         chunks.append(chunk)
     content = b"".join(chunks)
+    state: StateManager = request.app.state.state_manager
     try:
         validate_manual_content(target.name, content)
     except ValueError as exc:
+        # 只记录拒绝原因和元数据，不把潜在投毒正文写入审计库。
+        await asyncio.to_thread(
+            state.audit,
+            "knowledge-manual",
+            "knowledge_manual_rejected",
+            {
+                "operator": principal.subject,
+                "filename": target.name,
+                "size": total_size,
+                "reason": str(exc),
+            },
+        )
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     lock = request.app.state.knowledge_update_lock
@@ -176,8 +189,8 @@ async def upload_knowledge_manual(
         except Exception as exc:
             pending.unlink(missing_ok=True)
             await restore_manual(target, previous)
-            state: StateManager = request.app.state.state_manager
-            state.audit(
+            await asyncio.to_thread(
+                state.audit,
                 "knowledge-manual",
                 "knowledge_manual_update_failed",
                 {
@@ -192,8 +205,8 @@ async def upload_knowledge_manual(
                 detail="知识索引更新失败，手册已恢复到更新前版本",
             ) from exc
 
-    state = request.app.state.state_manager
-    state.audit(
+    await asyncio.to_thread(
+        state.audit,
         "knowledge-manual",
         "knowledge_manual_updated",
         {
@@ -222,7 +235,32 @@ async def approvals(
 
     authorize(request, authorization, x_admin_token, "approvals:read")
     state: StateManager = request.app.state.state_manager
-    return state.list_approvals()
+    return await asyncio.to_thread(state.list_approvals)
+
+
+@router.get("/skills")
+async def runtime_skills(
+    request: Request,
+    authorization: str = Header(default=""),
+    x_admin_token: str = Header(default=""),
+) -> list[dict[str, object]]:
+    """返回当前实际装载的业务 Skill 版本与最小工具权限。"""
+
+    authorize(request, authorization, x_admin_token, "audit:read")
+    registry = request.app.state.skill_registry
+    return [
+        {
+            "skill_id": manifest.skill_id,
+            "version": manifest.version,
+            "intent": manifest.intent.value,
+            "agent": manifest.agent,
+            "description": manifest.description,
+            "allowed_tools": sorted(manifest.allowed_tools),
+            "risk_level": manifest.risk_level,
+            "requires_verified_stay": manifest.requires_verified_stay,
+        }
+        for manifest in registry.list()
+    ]
 
 
 @router.post("/approvals/{approval_id}")
@@ -245,7 +283,8 @@ async def decide(
         if principal.authentication_method == "legacy-token" and decision.operator
         else principal.subject
     )
-    decided, execution_id = state.decide_and_enqueue(
+    decided, execution_id = await asyncio.to_thread(
+        state.decide_and_enqueue,
         approval_id,
         decision.decision,
         decision.reason,
@@ -254,7 +293,8 @@ async def decide(
     )
     if not decided:
         raise HTTPException(status_code=409, detail="approval not pending or not found")
-    state.audit(
+    await asyncio.to_thread(
+        state.audit,
         approval_id,
         "approval_decided",
         {
@@ -282,7 +322,7 @@ async def audit(
 
     authorize(request, authorization, x_admin_token, "audit:read")
     state: StateManager = request.app.state.state_manager
-    return state.audit_events(max(1, min(limit, 500)))
+    return await asyncio.to_thread(state.audit_events, max(1, min(limit, 500)))
 
 
 @router.get("/executions")
@@ -296,7 +336,7 @@ async def executions(
 
     authorize(request, authorization, x_admin_token, "executions:read")
     state: StateManager = request.app.state.state_manager
-    return state.list_executions(max(1, min(limit, 500)))
+    return await asyncio.to_thread(state.list_executions, max(1, min(limit, 500)))
 
 
 @router.get("/service-tasks")
@@ -310,7 +350,7 @@ async def service_tasks(
 
     authorize(request, authorization, x_admin_token, "tasks:read")
     state: StateManager = request.app.state.state_manager
-    return state.list_service_tasks(max(1, min(limit, 500)))
+    return await asyncio.to_thread(state.list_service_tasks, max(1, min(limit, 500)))
 
 
 @router.get("/revenue/events")
@@ -324,7 +364,7 @@ async def revenue_events(
 
     authorize(request, authorization, x_admin_token, "revenue:read")
     state: StateManager = request.app.state.state_manager
-    return state.list_market_events(max(1, min(limit, 500)))
+    return await asyncio.to_thread(state.list_market_events, max(1, min(limit, 500)))
 
 
 @router.get("/revenue/recommendations")
@@ -338,7 +378,9 @@ async def revenue_recommendations(
 
     authorize(request, authorization, x_admin_token, "revenue:read")
     state: StateManager = request.app.state.state_manager
-    return state.list_price_recommendations(max(1, min(limit, 500)))
+    return await asyncio.to_thread(
+        state.list_price_recommendations, max(1, min(limit, 500))
+    )
 
 
 @router.post("/revenue/scan")
@@ -359,7 +401,8 @@ async def scan_revenue_events(
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Exception as exc:
-        state.audit(
+        await asyncio.to_thread(
+            state.audit,
             "event-intelligence",
             "event_scan_failed",
             {
@@ -371,7 +414,8 @@ async def scan_revenue_events(
             status_code=503,
             detail="热点扫描失败，请稍后重试并查看审计记录",
         ) from exc
-    state.audit(
+    await asyncio.to_thread(
+        state.audit,
         "event-intelligence",
         "event_scan_requested",
         {"operator": principal.subject},
@@ -394,7 +438,8 @@ async def update_revenue_recommendation(
     )
     service = request.app.state.event_intelligence
     try:
-        result: dict[str, object] = service.update_recommendation(
+        result: dict[str, object] = await asyncio.to_thread(
+            service.update_recommendation,
             recommendation_id,
             update.suggested_rate,
             operator=principal.subject,
@@ -442,7 +487,7 @@ async def retry_execution(
 
     authorize(request, authorization, x_admin_token, "executions:write")
     state: StateManager = request.app.state.state_manager
-    if not state.retry_execution(execution_id):
+    if not await asyncio.to_thread(state.retry_execution, execution_id):
         raise HTTPException(status_code=409, detail="execution is not retryable")
     return {"status": "queued", "execution_id": execution_id}
 
@@ -462,7 +507,8 @@ async def delete_guest_memory(
     memory: MemoryManager = request.app.state.memory
     deleted = await memory.delete_guest(guest_id)
     state: StateManager = request.app.state.state_manager
-    state.audit(
+    await asyncio.to_thread(
+        state.audit,
         guest_id,
         "guest_memory_deleted",
         {"operator": principal.subject, "deleted": deleted},
@@ -482,7 +528,9 @@ async def retention_policy(
 
     authorize(request, authorization, x_admin_token, "settings:read")
     state: StateManager = request.app.state.state_manager
-    configured = state.get_setting("conversation_retention_days")
+    configured = await asyncio.to_thread(
+        state.get_setting, "conversation_retention_days"
+    )
     return {
         "conversation_retention_days": int(
             configured or request.app.state.settings.conversation_retention_days
@@ -504,12 +552,14 @@ async def update_retention_policy(
         request, authorization, x_admin_token, "settings:write"
     )
     state: StateManager = request.app.state.state_manager
-    state.put_setting(
+    await asyncio.to_thread(
+        state.put_setting,
         "conversation_retention_days",
         str(policy.conversation_retention_days),
         principal.subject,
     )
-    state.audit(
+    await asyncio.to_thread(
+        state.audit,
         "system-settings",
         "retention_policy_updated",
         {

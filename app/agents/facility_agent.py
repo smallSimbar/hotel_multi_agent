@@ -5,6 +5,7 @@ from __future__ import annotations
 from app.agents import BaseAgent
 from app.core.state_manager import AgentResult, ChatRequest, Intent, ResultStatus, Source
 from app.rag.rag_prompt import RAG_SYSTEM_PROMPT
+from app.skills import assert_tool_allowed
 
 SERVICE_ACTION_WORDS = ("预约", "登记", "安排", "接送", "洗衣", "会议室")
 TRANSFER_SERVICE_WORDS = ("接机", "送机", "接送机", "机场接送")
@@ -19,6 +20,8 @@ class FacilityAgent(BaseAgent):
     async def answer(self, request: ChatRequest, request_id: str) -> AgentResult:
         """检索设施规则；资料不足时拒绝猜测，有动作词时创建工单。"""
 
+        # 检索器不经过 HotelTools，因此在调用点执行同一套 Skill 最小权限检查。
+        assert_tool_allowed("knowledge.retrieve")
         documents = await self.dependencies.knowledge.retrieve(request.message)
         if not documents:
             return self.result(

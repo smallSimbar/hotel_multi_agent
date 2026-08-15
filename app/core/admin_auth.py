@@ -54,9 +54,9 @@ class AdminAuthenticator:
                 authentication_method="legacy-token",
             )
         else:
-            raise HTTPException(status_code=401, detail="admin authentication required")
+            raise HTTPException(status_code=401, detail="需要管理员认证，请输入管理 Token")
         if "*" not in principal.scopes and required_scope not in principal.scopes:
-            raise HTTPException(status_code=403, detail="insufficient admin scope")
+            raise HTTPException(status_code=403, detail="当前管理员没有所需权限")
         self._check_rate_limit(principal.subject)
         return principal
 
@@ -91,7 +91,7 @@ class AdminAuthenticator:
                 authentication_method="jwt",
             )
         except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
-            raise HTTPException(status_code=401, detail="invalid admin token") from exc
+            raise HTTPException(status_code=401, detail="管理凭据无效，请检查管理 Token") from exc
 
     def _validate_claims(self, claims: dict[str, Any]) -> None:
         """校验主体、签发方、受众、有效期和生效时间。"""
@@ -125,7 +125,7 @@ class AdminAuthenticator:
         }
         self._windows[key] = count
         if count > self.settings.admin_rate_limit_per_minute:
-            raise HTTPException(status_code=429, detail="admin rate limit exceeded")
+            raise HTTPException(status_code=429, detail="管理请求过于频繁，请稍后重试")
 
     def _decode_json(self, segment: str) -> dict[str, Any]:
         value = json.loads(self._decode_segment(segment))

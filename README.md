@@ -15,7 +15,8 @@
 
 ![住客智能服务首页](docs/images/guest-home.png)
 
-住客可使用自然语言或快捷入口咨询早餐、客房用品、设施和接送服务；入住信息与记忆授权由住客主动填写。
+住客可使用自然语言或快捷入口咨询早餐、客房用品、设施和接送服务；住客编号与房号必须先由 PMS
+核验当前入住关系，身份、会话和记忆授权随后由服务端签名凭据绑定。
 
 ### 快捷服务
 
@@ -33,13 +34,15 @@
 ## 核心能力
 
 - 多意图拆分与并行调度：一次请求可分派到 PMS、客房服务、设施、客诉、发票和 FAQ Agent。
+- 运行时业务 Skill：六类能力具有固定 ID、版本、风险等级和最小工具白名单，响应与审计可回溯版本。
 - 酒店知识库：业务手册进入 Qdrant；索引通过活动别名切换，支持版本查看与回滚。
 - 模拟 PMS：从 `hotel_data/` 读取房型、房间、住客、预订、入住、账单与日期价格。
 - 风险闭环：高风险订单或资金动作必须经过人工审批，再进入持久化执行队列。
 - 记忆治理：短期记忆与长期画像分离；长期画像需住客授权，管理端可设置保留上限和执行删除。
 - 运营后台：审批、执行任务、服务任务、审计、知识手册、留存策略、市场事件和调价建议。
 - 可观测性：结构化日志、Trace ID、存活/就绪探针和 Prometheus 文本指标。
-- 安全边界：输入校验、管理员 JWT/开发令牌、Scope、限流、幂等键和生产配置启动校验。
+- 安全边界：PMS 住客核验、HttpOnly 签名会话、管理员 JWT/Scope、会话级幂等、RAG 投毒检查、
+  Worker 租约 fencing 和生产配置启动校验。
 
 ## 系统链路
 
@@ -89,9 +92,9 @@ HTTP 请求 → 安全预检 → LangGraph → 专项 Agent → RAG/工具 → �
 | 短期记忆 | Redis | 容器镜像 `7.4-alpine` |
 | 业务数据 | MySQL / SQLite | MySQL `8.4`；SQLite 用于测试和轻量本地状态 |
 | 数据模型 | Pydantic | `2.13.4` |
-| HTTP 客户端 | HTTPX | `0.28.1` |
+| 外部网关 HTTP 客户端 | HTTPX | `0.28.1` |
 | 加密 | cryptography | `49.0.0` |
-| 测试与质量 | Pytest / Ruff / MyPy | `9.1.1` / `0.15.22` / `2.3.0` |
+| 测试与质量 | HTTPX2 / Pytest / Ruff / MyPy | `2.9.0` / `9.1.1` / `0.15.22` / `2.3.0` |
 | 部署 | Docker / Docker Compose | API、Worker、迁移、索引与基础设施分角色运行 |
 | 前端 | 原生 HTML / CSS / JavaScript | 无 Node.js 构建步骤 |
 
@@ -108,6 +111,7 @@ hotel_multi_agent/
 │  ├─ memory/             # Redis 短期记忆与 MySQL 长期记忆
 │  ├─ rag/                # 知识文档、索引管理和向量检索
 │  ├─ revenue/            # 本地事件发现与房价建议
+│  ├─ skills/             # 业务 Skill 清单、版本和工具权限上下文
 │  ├─ storage/            # 数据库迁移入口
 │  ├─ tools/              # PMS、OTA、支付、保洁、短信、联网搜索工具
 │  └─ workflow/           # LangGraph 构建、节点注册和执行引擎
@@ -334,8 +338,9 @@ docker compose down
 ### 住客端
 
 1. 打开 <http://127.0.0.1:8000/>。
-2. 点击右上角“入住信息”，可填写住客编号、房间号、入住/退房日期。
-3. 只有勾选记忆授权后，系统才允许按配置读取和保存住客画像。
+2. 点击右上角“入住信息”，填写模拟 PMS 中匹配的住客编号和在住房间；核验成功后浏览器只保存
+   `HttpOnly + SameSite=Strict` 签名 Cookie，不保存可由 JavaScript 读取的 `session_id`。
+3. 只有核验会话中绑定了记忆授权，系统才允许按配置读取和保存住客画像；客户端请求不能自行覆盖授权。
 4. 可点击早餐、客房用品、酒店设施、接送服务等快捷入口，也可直接输入自然语言。
 5. 普通服务会生成服务任务；需要订单变更、退款或资金操作时，响应会提示进入人工审批。
 6. 页面提示“重要安排将由工作人员确认”是业务边界，不应删除或改成自动承诺。
@@ -378,15 +383,18 @@ docker compose down
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| `POST` | `/api/v1/chat` | 同步对话 |
-| `POST` | `/api/v1/chat/stream` | NDJSON 流式对话 |
-| `GET` | `/api/v1/chat/history/{session_id}` | 最近脱敏会话 |
+| `POST` | `/api/v1/guest/session` | PMS 核验入住并签发住客会话 |
+| `POST` | `/api/v1/guest/session/renew` | 以已核验身份开启新会话 |
+| `POST` | `/api/v1/chat` | 认证后的同步对话 |
+| `POST` | `/api/v1/chat/stream` | 认证后的 NDJSON 处理进度与最终响应（非模型 token 流） |
+| `GET` | `/api/v1/chat/history` | 当前签名会话的最近脱敏记录 |
 | `GET` | `/api/v1/admin/approvals` | 待处理审批 |
 | `POST` | `/api/v1/admin/approvals/{id}` | 批准或拒绝 |
 | `GET` | `/api/v1/admin/service-tasks` | 服务任务 |
 | `GET` | `/api/v1/admin/executions` | 执行队列 |
 | `POST` | `/api/v1/admin/executions/{id}/retry` | 重试失败任务 |
 | `GET` | `/api/v1/admin/audit` | 审计记录 |
+| `GET` | `/api/v1/admin/skills` | 当前业务 Skill 版本与工具权限 |
 | `GET/PUT` | `/api/v1/admin/knowledge/manuals` | 查看或更新业务手册 |
 | `GET` | `/api/v1/admin/revenue/events` | 已校验本地事件 |
 | `GET/PUT` | `/api/v1/admin/revenue/recommendations` | 查看或修改调价建议 |
@@ -410,6 +418,9 @@ docker compose down
 | `HOTEL_QDRANT_URL` | `http://127.0.0.1:6333` | Qdrant 地址 |
 | `HOTEL_SHORT_MEMORY_BACKEND` | `redis` | `redis` 或仅开发用 `memory` |
 | `HOTEL_REDIS_URL` | `redis://127.0.0.1:6379/0` | 短期记忆 |
+| `HOTEL_GUEST_SESSION_SECRET` | 必须替换 | 住客签名会话独立密钥 |
+| `HOTEL_GUEST_SESSION_TTL_SECONDS` | `14400` | 住客身份会话有效期 |
+| `HOTEL_GUEST_VERIFICATION_RATE_LIMIT_PER_MINUTE` | `10` | 单客户端 PMS 核验频率上限 |
 | `HOTEL_DATABASE_URL` | 本地 MySQL URL | 状态、审批、执行和审计 |
 | `HOTEL_PMS_ADAPTER` | `simulated` | `simulated` 或 `http` |
 | `HOTEL_ACTION_ADAPTER` | `simulated` | 审批后动作适配器 |
@@ -417,6 +428,7 @@ docker compose down
 | `HOTEL_ALLOW_LEGACY_ADMIN_TOKEN` | 本地 `true` | 生产必须为 `false` |
 | `HOTEL_ADMIN_JWT_SECRET` | 本地可空 | 生产至少 32 个字符 |
 | `HOTEL_MEMORY_ENCRYPTION_KEY` | 本地可空 | 生产长期记忆加密密钥 |
+| `HOTEL_MEMORY_PURGE_INTERVAL_SECONDS` | `86400` | 过期长期画像物理清理周期 |
 | `HOTEL_METRICS_TOKEN` | 本地可空 | 配置后访问 `/metrics` 必须携带令牌 |
 | `HOTEL_EVENT_SCAN_INTERVAL_SECONDS` | `7200` | `0` 表示关闭后台定时扫描 |
 | `HOTEL_AUTO_MIGRATE` | 本地 `true` | 生产 API/Worker 必须为 `false` |
@@ -468,8 +480,9 @@ python -m mypy app
 docker compose config --quiet
 ```
 
-当前测试覆盖 API、Agent 路由、RAG、记忆、执行队列、PMS 适配契约、安全、可观测性、联网搜索和
-收益建议等关键边界。CI 配置位于 `.github/workflows/ci.yml`。
+当前测试覆盖住客会话隔离、API、Agent/Skill 路由、工具权限、RAG 投毒、记忆、幂等并发、Worker
+租约 fencing、PMS 适配契约、安全、可观测性、联网搜索和收益建议等关键边界。CI 配置位于
+`.github/workflows/ci.yml`。
 
 ## 常见问题
 

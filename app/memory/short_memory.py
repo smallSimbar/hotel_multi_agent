@@ -48,7 +48,11 @@ class ShortMemory:
         """读取会话 JSON；键不存在时返回空字典。"""
 
         value = await self.client.get(self._key(session_id))
-        return json.loads(value) if value else {}
+        if not value:
+            return {}
+        decoded = json.loads(value)
+        # Redis 内容可能被旧版本或运维操作破坏，非对象值不得进入模型上下文。
+        return decoded if isinstance(decoded, dict) else {}
 
     async def save(
         self,

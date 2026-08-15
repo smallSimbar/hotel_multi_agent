@@ -221,12 +221,27 @@ def client(tmp_path: Path) -> TestClient:
             knowledge=FakeKnowledgeBase(),
             memory=FakeMemoryManager(),
             web_search=fake_web_search,
-            current_settings=replace(settings, admin_token="dev-admin-change-me"),
+            current_settings=replace(
+                settings,
+                admin_token="dev-admin-change-me",
+                # 测试使用固定指标令牌，避免本机 .env.local 改变接口预期。
+                metrics_token="test-metrics-token",
+            ),
         )
     ) as test_client:
         knowledge_docs = tmp_path / "knowledge"
         knowledge_docs.mkdir()
         test_client.app.state.knowledge_docs_dir = knowledge_docs
+        # 所有常规 API 用例先经过模拟 PMS 核验，并使用浏览器一致的 HttpOnly Cookie。
+        session = test_client.post(
+            "/api/v1/guest/session",
+            json={
+                "guest_id": "GUEST-001",
+                "room_number": "1208",
+                "memory_consent": True,
+            },
+        )
+        assert session.status_code == 200
         yield test_client
 
 

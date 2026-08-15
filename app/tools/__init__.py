@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 from app.adapters.pms import PmsAdapter
 from app.core.human_check import redact_pii
 from app.core.state_manager import StateManager
+from app.skills import assert_tool_allowed
 from app.tools.housekeeping_api import create_work_order
 from app.tools.ota_api import query_ota_order
 from app.tools.pay_api import preview_invoice
@@ -32,6 +34,8 @@ class HotelTools:
     ) -> dict[str, Any]:
         """按白名单名称分发工具调用，并记录完整模拟调用参数。"""
 
+        # 业务 Skill 激活时再叠加最小权限检查，静态工具名称白名单仍作为第一层边界。
+        assert_tool_allowed(name)
         handlers = {
             "query_room_availability": self.pms.search_availability,
             "verify_guest": self.pms.verify_guest,
@@ -55,7 +59,9 @@ class HotelTools:
                 for key, value in payload.items()
                 if key != "memory_context"
             }
-            self.state.create_service_task(
+            # 服务工单持久化使用同步驱动，不能占用 Agent 所在事件循环。
+            await asyncio.to_thread(
+                self.state.create_service_task,
                 task_id=str(result["work_order_id"]),
                 request_id=request_id or "",
                 session_id=session_id or "",

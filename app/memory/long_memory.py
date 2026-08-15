@@ -81,13 +81,50 @@ class LongMemory:
                 value = json.loads(self.cipher.decrypt(encrypted.encode()))
             except (InvalidToken, json.JSONDecodeError) as exc:
                 raise RuntimeError("guest memory cannot be decrypted") from exc
-            if not isinstance(value, dict):
-                raise RuntimeError("guest memory payload is invalid")
-            return value
-        return {
+            return self._normalize_profile(value)
+        return self._normalize_profile({
             "preferences": json.loads(row["preferences"]),
             "complaints": json.loads(row["complaints"]),
             "consumption_habits": json.loads(row["consumption_habits"]),
+        })
+
+    @staticmethod
+    def _normalize_profile(value: Any) -> dict[str, Any]:
+        """把数据库内容收紧为固定字段和大小，拒绝污染或损坏的画像结构。"""
+
+        if not isinstance(value, dict):
+            raise RuntimeError("guest memory payload is invalid")
+        preferences = value.get("preferences")
+        complaints = value.get("complaints")
+        habits = value.get("consumption_habits")
+        if not isinstance(preferences, list) or not all(
+            isinstance(item, str) for item in preferences
+        ):
+            raise RuntimeError("guest memory preferences are invalid")
+        if not isinstance(complaints, list) or not all(
+            isinstance(item, dict)
+            and isinstance(item.get("summary"), str)
+            and isinstance(item.get("at"), str)
+            for item in complaints
+        ):
+            raise RuntimeError("guest memory complaints are invalid")
+        if not isinstance(habits, dict) or not all(
+            isinstance(key, str)
+            and isinstance(count, int)
+            and not isinstance(count, bool)
+            and count >= 0
+            for key, count in habits.items()
+        ):
+            raise RuntimeError("guest memory consumption habits are invalid")
+        return {
+            "preferences": [item[:80] for item in preferences[:50]],
+            "complaints": [
+                {"summary": str(item["summary"])[:500], "at": str(item["at"])[:64]}
+                for item in complaints[-20:]
+            ],
+            "consumption_habits": {
+                key[:64]: count for key, count in list(habits.items())[:50]
+            },
         }
 
     async def save(
