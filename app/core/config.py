@@ -65,11 +65,24 @@ class Settings:
     ).lower()
     redis_url: str = os.getenv("HOTEL_REDIS_URL", "redis://127.0.0.1:6379/0")
     session_ttl_seconds: int = int(os.getenv("HOTEL_SESSION_TTL_SECONDS", "604800"))
+    # 住客身份会话与对话记忆使用不同密钥和有效期，避免权限边界相互耦合。
+    guest_session_secret: str = os.getenv(
+        "HOTEL_GUEST_SESSION_SECRET", "dev-guest-session-secret-change-me"
+    )
+    guest_session_ttl_seconds: int = int(
+        os.getenv("HOTEL_GUEST_SESSION_TTL_SECONDS", "14400")
+    )
+    guest_verification_rate_limit_per_minute: int = int(
+        os.getenv("HOTEL_GUEST_VERIFICATION_RATE_LIMIT_PER_MINUTE", "10")
+    )
     post_stay_memory_days: int = int(os.getenv("HOTEL_POST_STAY_MEMORY_DAYS", "7"))
     conversation_retention_days: int = int(
         os.getenv("HOTEL_CONVERSATION_RETENTION_DAYS", "30")
     )
     memory_retention_days: int = int(os.getenv("HOTEL_MEMORY_RETENTION_DAYS", "365"))
+    memory_purge_interval_seconds: int = int(
+        os.getenv("HOTEL_MEMORY_PURGE_INTERVAL_SECONDS", "86400")
+    )
     memory_encryption_key: str = os.getenv("HOTEL_MEMORY_ENCRYPTION_KEY", "")
     require_memory_consent: bool = (
         os.getenv("HOTEL_REQUIRE_MEMORY_CONSENT", "true").lower() == "true"
@@ -156,8 +169,30 @@ class Settings:
             raise RuntimeError("HTTP action adapter requires an HTTPS URL")
         if self.action_adapter == "http" and not self.action_adapter_api_key:
             raise RuntimeError("HTTP action adapter requires HOTEL_ACTION_ADAPTER_API_KEY")
+        if not 0 < self.tool_timeout_seconds <= 30:
+            raise RuntimeError("HOTEL_TOOL_TIMEOUT_SECONDS must be between 0 and 30")
+        if not 1 <= self.tool_max_attempts <= 5:
+            raise RuntimeError("HOTEL_TOOL_MAX_ATTEMPTS must be between 1 and 5")
+        if self.execution_poll_interval_seconds <= 0:
+            raise RuntimeError("HOTEL_EXECUTION_POLL_INTERVAL_SECONDS must be greater than zero")
+        if self.execution_lease_seconds <= self.tool_timeout_seconds + 5:
+            raise RuntimeError(
+                "HOTEL_EXECUTION_LEASE_SECONDS must exceed the action timeout by 5 seconds"
+            )
+        if not 1 <= self.execution_batch_size <= 100:
+            raise RuntimeError("HOTEL_EXECUTION_BATCH_SIZE must be between 1 and 100")
         if self.environment == "production" and not self.memory_encryption_key:
             raise RuntimeError("production requires HOTEL_MEMORY_ENCRYPTION_KEY")
+        if not 1 <= self.memory_retention_days <= 3650:
+            raise RuntimeError("HOTEL_MEMORY_RETENTION_DAYS must be between 1 and 3650")
+        if not 0 <= self.post_stay_memory_days <= 30:
+            raise RuntimeError("HOTEL_POST_STAY_MEMORY_DAYS must be between 0 and 30")
+        if not 1 <= self.conversation_retention_days <= 90:
+            raise RuntimeError("HOTEL_CONVERSATION_RETENTION_DAYS must be between 1 and 90")
+        if 0 < self.memory_purge_interval_seconds < 300:
+            raise RuntimeError(
+                "HOTEL_MEMORY_PURGE_INTERVAL_SECONDS must be zero or at least 300"
+            )
         if self.environment == "production" and len(self.metrics_token) < 24:
             raise RuntimeError("production requires a strong HOTEL_METRICS_TOKEN")
         if self.short_memory_backend not in {"redis", "memory"}:
@@ -172,6 +207,17 @@ class Settings:
             raise RuntimeError("HOTEL_EVENT_MAX_PRICE_UPLIFT must be between 0 and 0.5")
         if self.environment == "production" and self.short_memory_backend != "redis":
             raise RuntimeError("production requires Redis short memory")
+        if not 300 <= self.guest_session_ttl_seconds <= 86400:
+            raise RuntimeError("HOTEL_GUEST_SESSION_TTL_SECONDS must be between 300 and 86400")
+        if not 1 <= self.guest_verification_rate_limit_per_minute <= 120:
+            raise RuntimeError(
+                "HOTEL_GUEST_VERIFICATION_RATE_LIMIT_PER_MINUTE must be between 1 and 120"
+            )
+        if self.environment == "production" and (
+            len(self.guest_session_secret) < 32
+            or self.guest_session_secret == "dev-guest-session-secret-change-me"
+        ):
+            raise RuntimeError("production requires a strong HOTEL_GUEST_SESSION_SECRET")
 
 
 settings = Settings()

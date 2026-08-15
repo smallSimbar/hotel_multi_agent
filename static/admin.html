@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="成功酒店智能服务运营管理后台。">
   <title>成功酒店 · 运营管理</title>
-  <link rel="stylesheet" href="/static/admin.css?v=20260729-6">
+  <link rel="stylesheet" href="/static/admin.css?v=20260815-auth">
 </head>
 <body>
   <div class="admin-app">
@@ -44,7 +44,14 @@
         <div class="admin-access">
           <label>
             <span>管理 Token</span>
-            <input id="admin-token" type="password" value="admin" autocomplete="off">
+            <input
+              id="admin-token"
+              type="password"
+              autocomplete="off"
+              placeholder="请输入 .env.local 中配置的 Token"
+              aria-describedby="admin-token-help"
+            >
+            <small id="admin-token-help">本页面不会预填或持久化管理凭据</small>
           </label>
           <label>
             <span>操作人</span>
@@ -310,6 +317,6 @@
       </section>
     </main>
   </div>
-  <script src="/static/admin.js?v=20260729-6" defer></script>
+  <script src="/static/admin.js?v=20260815-auth" defer></script>
 </body>
 </html>

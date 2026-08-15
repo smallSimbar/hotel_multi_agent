@@ -7,6 +7,7 @@ from contextlib import suppress
 from pathlib import Path
 from zipfile import ZipFile
 
+import pytest
 from langchain_core.embeddings import Embeddings
 
 from app.core.state_manager import StateManager
@@ -15,6 +16,7 @@ from app.rag.vector_store import (
     HotelKnowledgeBase,
     knowledge_version,
     load_documents,
+    validate_manual_content,
 )
 
 
@@ -85,6 +87,13 @@ def test_uploaded_text_and_docx_manuals_are_loaded(tmp_path: Path) -> None:
         item.metadata["source"] == "front-desk.docx" and "核验" in item.page_content
         for item in documents
     )
+
+
+def test_manual_validation_rejects_control_characters_and_scripts() -> None:
+    with pytest.raises(ValueError, match="控制字符"):
+        validate_manual_content("unsafe.txt", b"hotel rules\x00hidden")
+    with pytest.raises(ValueError, match="脚本"):
+        validate_manual_content("unsafe.md", b"# Rules\n<script>alert(1)</script>")
 
 
 def test_qdrant_retriever_returns_source() -> None:

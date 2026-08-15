@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -102,7 +103,9 @@ def build_graph(model: ModelGateway, nodes: NodeRegister, state: StateManager) -
                     "reason_code",
                 }
             }
-            approval_id = state.create_approval(
+            # 状态仓库使用同步数据库驱动，放入工作线程避免阻塞 FastAPI 事件循环。
+            approval_id = await asyncio.to_thread(
+                state.create_approval,
                 current["request_id"],
                 risk.action.value,
                 {

@@ -87,6 +87,9 @@ class AgentResult(BaseModel):
     data: dict[str, Any] = Field(default_factory=dict)
     sources: list[Source] = Field(default_factory=list)
     approval_id: str | None = None
+    # Skill 身份与版本进入响应和审计，便于回溯某次业务行为使用的能力定义。
+    skill_id: str | None = None
+    skill_version: str | None = None
 
 
 class ChatResponse(BaseModel):
@@ -966,6 +969,7 @@ class StateManager:
             UPDATE execution_jobs
             SET status=CASE WHEN attempts < max_attempts THEN 'queued' ELSE 'failed' END,
                 last_error='worker_lease_expired',
+                lease_token=NULL,
                 completed_at=CASE WHEN attempts >= max_attempts THEN ? ELSE NULL END,
                 updated_at=?
             WHERE status='running' AND started_at < ?
@@ -977,46 +981,61 @@ class StateManager:
         """以条件更新方式认领任务，防止多个执行器重复处理。"""
 
         timestamp = now_iso()
+        lease_token = uuid.uuid4().hex
         with self._lock:
             updated = self._write(
                 """
                 UPDATE execution_jobs
                 SET status='running', attempts=attempts+1,
-                    started_at=?, updated_at=?, last_error=NULL
+                    started_at=?, updated_at=?, last_error=NULL, lease_token=?
                 WHERE id=? AND status='queued' AND attempts < max_attempts
                 """,
-                (timestamp, timestamp, execution_id),
+                (timestamp, timestamp, lease_token, execution_id),
             )
         return self.get_execution(execution_id) if updated == 1 else None
 
     def complete_execution(
-        self, execution_id: str, result: dict[str, Any]
+        self,
+        execution_id: str,
+        result: dict[str, Any],
+        lease_token: str,
     ) -> bool:
-        """保存外部执行结果，并把运行中任务标记为成功。"""
+        """仅允许当前租约持有者保存外部结果并标记成功。"""
 
         timestamp = now_iso()
         return (
             self._write(
                 """
                 UPDATE execution_jobs
-                SET status='succeeded', result=?, completed_at=?, updated_at=?
-                WHERE id=? AND status='running'
+                SET status='succeeded', result=?, completed_at=?, updated_at=?,
+                    lease_token=NULL
+                WHERE id=? AND status='running' AND lease_token=?
                 """,
                 (
                     json.dumps(result, ensure_ascii=False),
                     timestamp,
                     timestamp,
                     execution_id,
+                    lease_token,
                 ),
             )
             == 1
         )
 
-    def fail_execution(self, execution_id: str, error: str) -> bool:
-        """记录失败；未耗尽次数时重新排队，否则进入终止失败。"""
+    def fail_execution(
+        self,
+        execution_id: str,
+        error: str,
+        lease_token: str,
+    ) -> bool:
+        """当前租约记录失败；未耗尽次数时重新排队，否则终止。"""
 
         job = self.get_execution(execution_id)
-        if not job or job["status"] != ExecutionStatus.RUNNING:
+        if (
+            not job
+            or job["status"] != ExecutionStatus.RUNNING
+            or job.get("lease_token") != lease_token
+        ):
             return False
         exhausted = int(job["attempts"]) >= int(job["max_attempts"])
         status = ExecutionStatus.FAILED if exhausted else ExecutionStatus.QUEUED
@@ -1025,10 +1044,19 @@ class StateManager:
                 """
                 UPDATE execution_jobs
                 SET status=?, last_error=?, updated_at=?,
+                    lease_token=NULL,
                     completed_at=CASE WHEN ?='failed' THEN ? ELSE NULL END
-                WHERE id=? AND status='running'
+                WHERE id=? AND status='running' AND lease_token=?
                 """,
-                (status.value, error[:1000], now_iso(), status.value, now_iso(), execution_id),
+                (
+                    status.value,
+                    error[:1000],
+                    now_iso(),
+                    status.value,
+                    now_iso(),
+                    execution_id,
+                    lease_token,
+                ),
             )
             == 1
         )
@@ -1041,7 +1069,7 @@ class StateManager:
                 """
                 UPDATE execution_jobs
                 SET status='queued', attempts=0, last_error=NULL,
-                    completed_at=NULL, updated_at=?
+                    completed_at=NULL, updated_at=?, lease_token=NULL
                 WHERE id=? AND status='failed'
                 """,
                 (now_iso(), execution_id),

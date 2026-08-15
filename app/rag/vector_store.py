@@ -6,6 +6,7 @@ import asyncio
 import csv
 import hashlib
 import re
+import unicodedata
 import uuid
 import zipfile
 from io import BytesIO
@@ -30,7 +31,12 @@ from qdrant_client.models import (
     VectorParams,
 )
 
+from app.core.human_check import detect_prompt_injection
+
 SUPPORTED_MANUAL_EXTENSIONS = frozenset({".md", ".txt", ".docx"})
+MAX_MANUAL_TEXT_CHARS = 2_000_000
+MAX_DOCX_ENTRIES = 500
+MAX_DOCX_UNCOMPRESSED_BYTES = 25 * 1024 * 1024
 
 
 class UnavailableKnowledgeBase:
@@ -456,7 +462,7 @@ def load_docx(path: Path) -> list[Document]:
 
 
 def validate_manual_content(filename: str, content: bytes) -> None:
-    """在落盘前验证受支持手册确实包含可索引正文。"""
+    """在落盘前检查格式、资源上限和明显的知识库投毒指令。"""
 
     suffix = Path(filename).suffix.lower()
     if suffix not in SUPPORTED_MANUAL_EXTENSIONS:
@@ -468,14 +474,49 @@ def validate_manual_content(filename: str, content: bytes) -> None:
             raise ValueError("Markdown 和纯文本手册必须使用 UTF-8 编码") from exc
         if not text.strip():
             raise ValueError("手册内容不能为空")
+        _validate_manual_text(text)
         return
-    if not _docx_blocks(content):
+    blocks = _docx_blocks(content)
+    if not blocks:
         raise ValueError("DOCX 文件无有效正文")
+    _validate_manual_text("\n".join(blocks))
+
+
+def _validate_manual_text(text: str) -> None:
+    """拒绝不可见控制字符、脚本载荷和覆盖系统指令的内容。"""
+
+    if len(text) > MAX_MANUAL_TEXT_CHARS:
+        raise ValueError("手册可索引正文不能超过 200 万字符")
+    if any(
+        unicodedata.category(character) == "Cc"
+        and character not in {"\n", "\r", "\t"}
+        for character in text
+    ):
+        raise ValueError("手册包含不允许的控制字符")
+    if re.search(r"<(script|iframe|object)\b|javascript\s*:", text, re.I):
+        raise ValueError("手册包含不允许的脚本或嵌入内容")
+    if detect_prompt_injection(text).blocked:
+        # 管理员身份不等于文档内容可信，疑似指令覆盖必须在向量化之前截断。
+        raise ValueError("手册疑似包含覆盖系统指令或索取内部信息的内容")
 
 
 def _docx_blocks(content: bytes) -> list[str]:
     try:
         with zipfile.ZipFile(BytesIO(content)) as archive:
+            entries = archive.infolist()
+            if len(entries) > MAX_DOCX_ENTRIES:
+                raise ValueError("DOCX 文件条目数量异常")
+            if any(entry.flag_bits & 0x1 for entry in entries):
+                raise ValueError("不支持加密的 DOCX 文件")
+            if sum(entry.file_size for entry in entries) > MAX_DOCX_UNCOMPRESSED_BYTES:
+                raise ValueError("DOCX 解压后内容不能超过 25 MB")
+            document_info = archive.getinfo("word/document.xml")
+            if (
+                document_info.file_size > 1024 * 1024
+                and document_info.compress_size > 0
+                and document_info.file_size / document_info.compress_size > 200
+            ):
+                raise ValueError("DOCX 正文压缩比异常")
             document_xml = archive.read("word/document.xml")
     except (KeyError, zipfile.BadZipFile) as exc:
         raise ValueError("DOCX 文件结构无效") from exc

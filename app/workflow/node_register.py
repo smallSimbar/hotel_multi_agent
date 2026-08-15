@@ -7,13 +7,19 @@ import asyncio
 from app.agents import BaseAgent
 from app.core.agent_router import AgentTask
 from app.core.state_manager import AgentResult, ChatRequest, Intent, ResultStatus
+from app.skills import SkillRegistry, activate_skill, skill_registry
 
 
 class NodeRegister:
     """按意图查找 Agent，并隔离单个 Agent 的异常。"""
 
-    def __init__(self, agents: dict[Intent, BaseAgent]) -> None:
+    def __init__(
+        self,
+        agents: dict[Intent, BaseAgent],
+        registry: SkillRegistry = skill_registry,
+    ) -> None:
         self.agents = agents
+        self.registry = registry
 
     async def run(
         self, tasks: list[AgentTask], request: ChatRequest, request_id: str
@@ -22,13 +28,26 @@ class NodeRegister:
 
         async def guarded(task: AgentTask) -> AgentResult:
             agent = self.agents[task.intent]
+            manifest = self.registry.resolve(task.intent)
+            if manifest.agent != agent.name:
+                raise RuntimeError(
+                    f"Skill {manifest.skill_id} 注册的 Agent 与运行时不一致"
+                )
             task_request = request.model_copy(update={"message": task.message})
             try:
-                return await agent.answer(task_request, request_id)
+                # ContextVar 对 asyncio 任务隔离生效，并发 Skill 不会串用工具白名单。
+                with activate_skill(manifest):
+                    result = await agent.answer(task_request, request_id)
             except Exception:
-                return agent.result(
+                result = agent.result(
                     ResultStatus.DEGRADED,
                     "当前服务暂时不可用，未执行实际业务操作，请联系前台。",
                 )
+            return result.model_copy(
+                update={
+                    "skill_id": manifest.skill_id,
+                    "skill_version": manifest.version,
+                }
+            )
 
         return list(await asyncio.gather(*(guarded(task) for task in tasks)))

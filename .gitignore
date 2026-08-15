@@ -7,6 +7,8 @@ __pycache__/
 .idea/
 dist/
 logs/
+# 运行时生成的导出文件不进入源码仓库。
+output/
 data/*.db
 data/*.db-shm
 data/*.db-wal

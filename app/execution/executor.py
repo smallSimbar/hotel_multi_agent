@@ -120,10 +120,13 @@ class ActionExecutor:
         """运行单个任务；并发认领失败时说明任务已被其他执行器处理。"""
 
         while True:
-            job = self.state.claim_execution(execution_id)
+            # 状态仓库使用同步驱动，Worker 的事件循环不能直接执行数据库 I/O。
+            job = await asyncio.to_thread(self.state.claim_execution, execution_id)
             if job is None:
                 return
-            self.state.audit(
+            lease_token = str(job["lease_token"])
+            await asyncio.to_thread(
+                self.state.audit,
                 job["request_id"],
                 "execution_started",
                 {
@@ -144,9 +147,18 @@ class ActionExecutor:
                     idempotency_key=execution_id,
                 )
             except Exception as exc:
-                self.state.fail_execution(execution_id, type(exc).__name__)
-                failed = self.state.get_execution(execution_id)
-                self.state.audit(
+                failure_recorded = await asyncio.to_thread(
+                    self.state.fail_execution,
+                    execution_id,
+                    type(exc).__name__,
+                    lease_token,
+                )
+                if not failure_recorded:
+                    # 旧租约失败结果不得污染已经被其他 Worker 接管的任务。
+                    return
+                failed = await asyncio.to_thread(self.state.get_execution, execution_id)
+                await asyncio.to_thread(
+                    self.state.audit,
                     job["request_id"],
                     "execution_failed",
                     {
@@ -167,14 +179,23 @@ class ActionExecutor:
                         await asyncio.sleep(self.retry_delay_seconds)
                     continue
                 return
-            self.state.complete_execution(execution_id, result)
+            completed = await asyncio.to_thread(
+                self.state.complete_execution,
+                execution_id,
+                result,
+                lease_token,
+            )
+            if not completed:
+                # 租约已被回收时忽略迟到结果，由新租约持有者决定最终状态。
+                return
             if self.metrics:
                 self.metrics.increment(
                     "execution_results_total",
                     action=job["action"],
                     status="succeeded",
                 )
-            self.state.audit(
+            await asyncio.to_thread(
+                self.state.audit,
                 job["request_id"],
                 "execution_succeeded",
                 {"execution_id": execution_id, "approval_id": job["approval_id"]},

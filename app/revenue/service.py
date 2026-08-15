@@ -329,7 +329,10 @@ class EventIntelligenceService:
             events = [self.impact_agent.assess(item) for item in candidates]
             recommendations: list[PriceRecommendation] = []
             for event in events:
-                self.state.upsert_market_event(event.model_dump(mode="json"))
+                # 收益扫描运行在 API/后台事件循环中，同步数据库写入必须移到工作线程。
+                await asyncio.to_thread(
+                    self.state.upsert_market_event, event.model_dump(mode="json")
+                )
                 if event.impact_score < 0.35:
                     continue
                 end_date = event.end_date or event.start_date
@@ -342,11 +345,13 @@ class EventIntelligenceService:
                 for raw in raw_snapshots.get("snapshots", []):
                     snapshot = DemandSnapshot.model_validate(raw)
                     recommendation = self.pricing_agent.recommend(event, snapshot)
-                    self.state.upsert_price_recommendation(
-                        recommendation.model_dump(mode="json")
+                    await asyncio.to_thread(
+                        self.state.upsert_price_recommendation,
+                        recommendation.model_dump(mode="json"),
                     )
                     recommendations.append(recommendation)
-            self.state.audit(
+            await asyncio.to_thread(
+                self.state.audit,
                 "event-intelligence",
                 "event_scan_completed",
                 {
@@ -409,7 +414,8 @@ class EventIntelligenceService:
         """把经理明确选择的待发布建议一次性写入 PMS。"""
 
         unique_ids = list(dict.fromkeys(recommendation_ids))
-        recommendations = self.state.get_price_recommendations(
+        recommendations = await asyncio.to_thread(
+            self.state.get_price_recommendations,
             unique_ids,
             only_proposed=True,
         )
@@ -428,14 +434,16 @@ class EventIntelligenceService:
         )
         if result.get("status") not in {"succeeded", "success", "ok"}:
             raise RuntimeError("PMS 未确认房价发布成功")
-        published = self.state.mark_price_recommendations_published(
+        published = await asyncio.to_thread(
+            self.state.mark_price_recommendations_published,
             unique_ids,
             operator=operator,
             publish_result=result,
         )
         if published != len(unique_ids):
             raise RuntimeError("PMS 已接收价格，但本地发布状态写入不完整")
-        self.state.audit(
+        await asyncio.to_thread(
+            self.state.audit,
             publish_id,
             "price_recommendations_published",
             {

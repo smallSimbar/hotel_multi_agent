@@ -1,4 +1,4 @@
-# 外部参考核验（2026-07-26）
+# 外部参考核验（更新于 2026-08-15）
 
 ## `daolv-hotel-booking-assistant`
 
@@ -20,7 +20,9 @@
 - FastAPI PyPI：https://pypi.org/project/fastapi/ （MIT，支持 Python 3.13）
 - Pydantic PyPI：https://pypi.org/project/pydantic/ （MIT，Production/Stable）
 - Uvicorn PyPI：https://pypi.org/project/uvicorn/ （BSD-3-Clause）
-- HTTPX PyPI：https://pypi.org/project/httpx/ （BSD-3-Clause，测试客户端）
+- HTTPX PyPI：https://pypi.org/project/httpx/ （BSD-3-Clause，运行时外部网关客户端）
+- Starlette TestClient：https://www.starlette.io/testclient/ （当前推荐测试依赖 `httpx2`）
+- HTTPX2 PyPI：https://pypi.org/project/httpx2/ （BSD-3-Clause，仅测试客户端）
 - LangChain 文档：https://docs.langchain.com/
 - LangGraph 文档：https://docs.langchain.com/oss/python/langgraph/overview
 - 阿里云百炼 LangChain 接入：https://help.aliyun.com/zh/model-studio/use-bailian-in-langchain

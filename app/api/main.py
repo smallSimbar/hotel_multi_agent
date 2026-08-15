@@ -34,6 +34,7 @@ from app.api.webhook import router as webhook_router
 from app.core.admin_auth import AdminAuthenticator
 from app.core.agent_router import ModelGateway, QwenModelGateway, UnconfiguredModelGateway
 from app.core.config import BASE_DIR, Settings, settings
+from app.core.guest_auth import GuestSessionAuthenticator, GuestVerificationRateLimiter
 from app.core.observability import (
     MetricsRegistry,
     ObservabilityMiddleware,
@@ -56,6 +57,7 @@ from app.revenue.service import (
     UnavailableEventDiscovery,
     WebEventDiscoveryAgent,
 )
+from app.skills import skill_registry
 from app.tools import HotelTools
 from app.tools.web_search import create_qwen_web_search_tool
 from app.workflow.flow_engine import FlowEngine
@@ -196,6 +198,7 @@ def create_app(
     async def lifespan(api: FastAPI) -> AsyncIterator[None]:
         sync_task: asyncio.Task[None] | None = None
         event_scan_task: asyncio.Task[None] | None = None
+        memory_purge_task: asyncio.Task[None] | None = None
         if isinstance(selected_knowledge, HotelKnowledgeBase):
             synchronizer = KnowledgeIndexSynchronizer(
                 selected_knowledge,
@@ -215,7 +218,8 @@ def create_app(
                     try:
                         await event_intelligence.scan()
                     except Exception as exc:
-                        state.audit(
+                        await asyncio.to_thread(
+                            state.audit,
                             "event-intelligence",
                             "event_scan_failed",
                             {"error_type": type(exc).__name__},
@@ -225,10 +229,39 @@ def create_app(
                 scan_events_periodically(),
                 name="event-intelligence-scanner",
             )
+        if (
+            isinstance(selected_memory, MemoryManager)
+            and current_settings.memory_purge_interval_seconds > 0
+        ):
+
+            async def purge_memory_periodically() -> None:
+                while True:
+                    try:
+                        purged = await selected_memory.purge_expired()
+                        if purged:
+                            await asyncio.to_thread(
+                                state.audit,
+                                "memory-retention",
+                                "expired_guest_memory_purged",
+                                {"purged": purged},
+                            )
+                    except Exception as exc:
+                        await asyncio.to_thread(
+                            state.audit,
+                            "memory-retention",
+                            "guest_memory_purge_failed",
+                            {"error_type": type(exc).__name__},
+                        )
+                    await asyncio.sleep(current_settings.memory_purge_interval_seconds)
+
+            memory_purge_task = asyncio.create_task(
+                purge_memory_periodically(),
+                name="guest-memory-retention-purger",
+            )
         try:
             yield
         finally:
-            for task in (sync_task, event_scan_task):
+            for task in (sync_task, event_scan_task, memory_purge_task):
                 if task is not None:
                     task.cancel()
                     with suppress(asyncio.CancelledError):
@@ -242,6 +275,10 @@ def create_app(
     api.state.settings = current_settings
     api.state.metrics = metrics
     api.state.admin_authenticator = AdminAuthenticator(current_settings)
+    api.state.guest_authenticator = GuestSessionAuthenticator(current_settings)
+    api.state.guest_verification_limiter = GuestVerificationRateLimiter(
+        current_settings.guest_verification_rate_limit_per_minute
+    )
     api.state.state_manager = state
     api.state.tools = tools
     api.state.action_adapter = action_adapter
@@ -258,6 +295,7 @@ def create_app(
     api.state.memory = selected_memory
     api.state.engine = FlowEngine(graph, state, selected_memory, metrics)
     api.state.event_intelligence = event_intelligence
+    api.state.skill_registry = skill_registry
     readiness_checker = ReadinessChecker(
         selected_model,
         selected_knowledge,

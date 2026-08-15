@@ -32,8 +32,13 @@ class ExecutionWorker:
     async def run_once(self) -> int:
         """执行一批任务并返回扫描到的任务数量。"""
 
-        recovered = self.state.recover_stale_executions(self.lease_seconds)
-        execution_ids = self.state.queued_execution_ids(self.batch_size)
+        # 队列仓库是同步数据库实现，统一移出事件循环线程。
+        recovered = await asyncio.to_thread(
+            self.state.recover_stale_executions, self.lease_seconds
+        )
+        execution_ids = await asyncio.to_thread(
+            self.state.queued_execution_ids, self.batch_size
+        )
         for execution_id in execution_ids:
             await self.executor.run_job(execution_id)
         if execution_ids or recovered:

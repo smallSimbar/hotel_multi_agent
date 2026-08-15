@@ -13,7 +13,12 @@ def test_request_ids_security_headers_and_metrics(client: TestClient) -> None:
     assert len(response.headers["X-Trace-ID"]) == 32
     assert response.headers["X-Content-Type-Options"] == "nosniff"
 
-    metrics = client.get("/metrics")
+    # 指标端点属于运维接口，先验证未认证请求被拒绝，再验证合法令牌可读取。
+    assert client.get("/metrics").status_code == 401
+    metrics = client.get(
+        "/metrics",
+        headers={"X-Metrics-Token": "test-metrics-token"},
+    )
     assert metrics.status_code == 200
     assert "hotel_agent_http_requests_total" in metrics.text
     assert 'path="/health/live"' in metrics.text
@@ -24,7 +29,6 @@ def test_chat_response_uses_http_request_id(client: TestClient) -> None:
         "/api/v1/chat",
         headers={"X-Request-ID": "chat-request-0001"},
         json={
-            "session_id": "guest-observe",
             "message": "现在几点钟",
             "idempotency_key": "observe-key-0001",
             "context": {},
